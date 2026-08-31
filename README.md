@@ -122,7 +122,7 @@ class DoubleFactorial implements OperatorInterface {
 
 // Create a parser and add the new operator
 $parser = ShuntingYardParserBuilder::math()
-    ->addOperator('!!', new DoubleFactorial())
+    ->withOperator('!!', new DoubleFactorial())
     ->build();
 
 $evaluator = new Expression();
@@ -148,7 +148,7 @@ The default parser supports both standard ASCII and Unicode mathematical symbols
 | Fourth Root          | -           | `∜`     | `∜81`                 |
 | Exponential function | `exp`       | -       | `exp(3)`              |
 | Min                  | `min`       | -       | `min(3, :x)`          |
-| Max                  | `min`       | -       | `max(7, :x)`          |
+| Max                  | `max`       | -       | `max(7, :x)`          |
 | Log                  | `log`       | -       | `log(10)`             |
 | Percent              | `%`         | -       | `5%`                  |
 | Negation             | `-`         | -       | `-3`                  |

@@ -25,14 +25,16 @@ readonly class StringTokenizer implements TokenizerInterface
 
         $escaped = array_map(static fn(string $s): string => preg_quote($s, '/'), $symbols);
         $symbolGroup = join('|', $escaped);
+        $symbolPattern = $symbolGroup === '' ? '' : $symbolGroup . '|';
 
         // 1. :[a-zA-Z_]\w*   -> Variables (e.g. :weight, :x_1) - MUST BE FIRST
-        // 2. [a-zA-Z_]+      -> Words (Functions like min, max)
-        // 3. \d+(?:\.\d+)?   -> Numbers
-        // 4. $symbolGroup    -> Operators
+        // 2. $symbolGroup    -> Custom operators, ordered longest-first
+        // 3. Number pattern  -> Integers, decimals, and scientific notation
+        // 4. [a-zA-Z_]\w*    -> Words (Functions and named operators)
         // 5. Structure       -> ( ) ,
         // 6. \S              -> Catch-all
-        $this->regex = "/(:[a-zA-Z_]\w*)|[a-zA-Z_]+|\d+(?:\.\d+)?|$symbolGroup|[(),]|\S/u";
+        $number = '(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?';
+        $this->regex = '/(:[a-zA-Z_]\w*)|' . $symbolPattern . $number . '|[a-zA-Z_]\w*|[(),]|\S/u';
     }
 
     /** @return iterable<int, string> */

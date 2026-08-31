@@ -80,4 +80,24 @@ final class ShuntingYardParserBuilderTest extends TestCase
             $this->fail($e->getMessage());
         }
     }
+
+    public function testWithTokenizerPreservesCustomOperandResolver(): void
+    {
+        $operandResolver = new readonly class implements OperandResolverInterface
+        {
+            #[Override]
+            public function resolve(string $token): ?OperandInterface
+            {
+                return $token === 'two' ? new Number(2) : null;
+            }
+        };
+
+        $parser = ShuntingYardParserBuilder::empty()
+            ->withOperator('+', new Addition())
+            ->withOperandResolver($operandResolver)
+            ->withTokenizer(new StringTokenizer(['+']))
+            ->build();
+
+        $this->assertEquals(4, (new Expression())->evaluate($parser->parse('two + two'))->value());
+    }
 }

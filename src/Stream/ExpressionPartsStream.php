@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Rpn\Stream;
 
+use Generator;
 use IteratorAggregate;
 use Override;
 use Rpn\Operands\OperandInterface;
 use Rpn\Operators\OperatorInterface;
 use Traversable;
 
+use function count;
 use function is_array;
 use function iterator_to_array;
 
@@ -19,14 +21,29 @@ final class ExpressionPartsStream implements IteratorAggregate
     /** @var array<int, OperatorInterface|OperandInterface> */
     private array $buffer;
 
+    /** @var Generator<int, OperatorInterface|OperandInterface, mixed, void>|null */
+    private ?Generator $sourceIterator;
+
+    private bool $sourceInitialized = false;
+
+    private bool $sourceExhausted = false;
+
     /** @param iterable<int, OperatorInterface|OperandInterface> $source */
-    public function __construct(private iterable $source)
+    public function __construct(iterable $source)
     {
         if (is_array($source)) {
             $this->buffer = $source;
-        } else {
-            $this->buffer = [];
+            $this->sourceIterator = null;
+            $this->sourceExhausted = true;
+            return;
         }
+
+        $this->buffer = [];
+        $this->sourceIterator = (static function () use ($source): Generator {
+            foreach ($source as $item) {
+                yield $item;
+            }
+        })();
     }
 
     /** @param iterable<int, OperatorInterface|OperandInterface> $source */
@@ -39,25 +56,41 @@ final class ExpressionPartsStream implements IteratorAggregate
     #[Override]
     public function getIterator(): Traversable
     {
-        if (!empty($this->buffer)) {
-            yield from $this->buffer;
+        yield from $this->buffer;
+
+        if ($this->sourceExhausted) {
             return;
         }
 
-        $buffer = [];
-        foreach ($this->source as $key => $item) {
-            $buffer[$key] = $item;
+        $sourceIterator = $this->sourceIterator;
+        if ($sourceIterator === null) {
+            return;
+        }
+
+        if (!$this->sourceInitialized) {
+            $sourceIterator->rewind();
+            $this->sourceInitialized = true;
+        }
+
+        while ($sourceIterator->valid()) {
+            /** @var OperatorInterface|OperandInterface $item */
+            $item = $sourceIterator->current();
+            $key = count($this->buffer);
+            $this->buffer[] = $item;
+            $sourceIterator->next();
+
             yield $key => $item;
         }
 
-        $this->buffer = $buffer;
+        $this->sourceIterator = null;
+        $this->sourceExhausted = true;
     }
 
     /** @return array{source: array<int, OperatorInterface|OperandInterface>} */
     public function __serialize(): array
     {
-        if (empty($this->buffer)) {
-            $this->buffer = iterator_to_array($this->source, false);
+        if (!$this->sourceExhausted) {
+            iterator_to_array($this->getIterator(), false);
         }
 
         return ['source' => $this->buffer];
@@ -66,7 +99,9 @@ final class ExpressionPartsStream implements IteratorAggregate
     /** @param array{source: array<int, OperatorInterface|OperandInterface>} $data */
     public function __unserialize(array $data): void
     {
-        $this->source = $data['source'];
         $this->buffer = $data['source'];
+        $this->sourceIterator = null;
+        $this->sourceInitialized = true;
+        $this->sourceExhausted = true;
     }
 }

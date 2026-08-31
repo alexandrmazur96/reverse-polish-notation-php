@@ -179,6 +179,22 @@ final class ParsersTest extends TestCase
         $this->assertEquals(['3', '+', '4'], $tokens);
     }
 
+    public function testStringTokenizerSupportsScientificAndLeadingDecimalNumbers(): void
+    {
+        $tokenizer = new StringTokenizer([]);
+        $tokens = iterator_to_array($tokenizer->tokenize('1e3 + .5'));
+
+        $this->assertSame(['1e3', '+', '.5'], $tokens);
+    }
+
+    public function testStringTokenizerKeepsNamedOperatorWithDigitsIntact(): void
+    {
+        $tokenizer = new StringTokenizer(['log10']);
+        $tokens = iterator_to_array($tokenizer->tokenize('log10(100)'));
+
+        $this->assertSame(['log10', '(', '100', ')'], $tokens);
+    }
+
     /**
      * @throws InvalidExpressionException
      * @throws InvalidOperatorArgumentException
@@ -298,7 +314,7 @@ final class ParsersTest extends TestCase
         yield 'min-2' => ['min(10, 2 + 5)', 7];
         yield 'min-3' => ['min(50%, 0.6)', 0.5];
         yield 'min-4' => ['min(3 + 2, 4 + 1)', 5];
-        yield 'max-1' => ['min(3, min(5, 2))', 2];
-        yield 'max-2' => ['min(10, 2 + min(8, 3))', 5];
+        yield 'max-1' => ['max(3, max(5, 2))', 5];
+        yield 'max-2' => ['max(10, 2 + max(8, 3))', 10];
     }
 }
