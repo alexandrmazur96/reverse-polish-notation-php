@@ -74,7 +74,7 @@ readonly class ShuntingYardParserBuilder
 
     public function withTokenizer(TokenizerInterface $tokenizer): self
     {
-        return new self($this->operatorRegistry, $tokenizer);
+        return new self($this->operatorRegistry, $tokenizer, $this->operandResolver);
     }
 
     public function withOperandResolver(OperandResolverInterface $operandResolver): self
